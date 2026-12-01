@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Graphn API
-  version: 0.40.0
+  version: 0.41.0
   description: |
     Public API for the Graphn AI platform.
 
@@ -7201,6 +7201,11 @@ components:
         periodStart: {type: string, format: date-time}
         periodEnd: {type: string, format: date-time}
         hostedInvoiceUrl: {type: string}
+        autoChargeFailed:
+          type: boolean
+          description: >-
+            True when the latest automatic collection attempt failed and the
+            invoice is still open.
         invoicePdf: {type: string, minLength: 1}
         usageByWeek:
           type: array
@@ -7328,6 +7333,15 @@ components:
         negativeLimitCents: {type: integer, format: int64}
         reserveEstCents: {type: integer, format: int64, nullable: true}
         reserveEstCentsDefault: {type: integer, format: int64}
+        prepaidFloorCents: {type: integer, format: int64}
+        billingMode:
+          type: string
+          description: Empty for an account that predates explicit billing modes.
+          enum: ['', prepaid, invoice]
+        invoiceModeSince:
+          type: string
+          format: date-time
+          description: Start of the first calendar month invoiced in invoice mode.
     AdminBillingOverrides:
       type: object
       required: [comment]
@@ -7337,6 +7351,10 @@ components:
         negativeLimitCents: {type: integer, format: int64}
         reserveEstCents: {type: integer, format: int64, nullable: true}
         hasPurchased: {type: boolean}
+        billingMode: {type: string, enum: [prepaid, invoice]}
+        acknowledgeBalanceBelowFloor:
+          type: boolean
+          description: Required to switch to prepaid when the balance is below the prepaid floor.
         comment: {type: string, minLength: 1, maxLength: 2000}
     AdminBillingGrantRequest:
       type: object

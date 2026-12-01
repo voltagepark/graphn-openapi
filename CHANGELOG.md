@@ -30,6 +30,16 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-11-27
+
+### Added
+
+- `Invoice.autoChargeFailed` on billing invoice list/detail responses, set when
+  the latest automatic collection attempt failed and the invoice remains open.
+- `AdminBillingState.billingMode`, `invoiceModeSince` and `prepaidFloorCents`, and
+  `AdminBillingOverrides.billingMode` and `acknowledgeBalanceBelowFloor`, for
+  switching an org between prepaid and invoice billing.
+
 ## [0.40.0] - 2026-11-18
 
 ### Added
