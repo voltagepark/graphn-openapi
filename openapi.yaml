@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Graphn API
-  version: 0.41.0
+  version: 0.42.0
   description: |
     Public API for the Graphn AI platform.
 
@@ -1654,6 +1654,59 @@ paths:
                 required: [clientSecret]
                 properties:
                   clientSecret: {type: string}
+  /v1/{orgId}/billing/auto-pay:
+    parameters:
+      - name: orgId
+        in: path
+        required: true
+        schema: {type: string}
+    get:
+      operationId: getBillingAutoPay
+      tags: [billing]
+      summary: Get auto-pay consent state
+      responses:
+        '200':
+          description: Auto-pay consent state.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AutoPayState'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+    post:
+      operationId: enableBillingAutoPay
+      tags: [billing]
+      summary: Enable auto-pay consent
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/AutoPayEnableRequest'}
+      responses:
+        '200':
+          description: Updated auto-pay consent state.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AutoPayState'}
+        '400': {description: Payment method is invalid for this org.}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409':
+          description: >-
+            Terms mismatch (body shaped as `AutoPayTermsMismatch`), auto-pay
+            unavailable (`AutoPayUnavailableError`), or upstream conflict.
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
+    delete:
+      operationId: disableBillingAutoPay
+      tags: [billing]
+      summary: Disable auto-pay consent
+      responses:
+        '200':
+          description: Updated auto-pay consent state.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/AutoPayState'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {description: Upstream conflict.}
+        '503': {$ref: '#/components/responses/ServiceUnavailable'}
   /v1/{orgId}/billing/payment-methods:
     parameters:
       - name: orgId
@@ -7175,6 +7228,54 @@ components:
         omGrantId: {type: string}
         newBalanceCents: {type: integer, format: int64}
         newStatus: {type: string, enum: [ok, low, out_of_balance]}
+    AutoPayEnableRequest:
+      type: object
+      required: [termsVersion, paymentMethodId]
+      properties:
+        termsVersion: {type: string, minLength: 1}
+        paymentMethodId: {type: string, minLength: 1}
+    AutoPayState:
+      type: object
+      required: [enabled, currentTermsVersion, needsReauthorization]
+      properties:
+        enabled: {type: boolean}
+        termsVersion:
+          type: string
+          nullable: true
+        currentTermsVersion:
+          type: string
+          description: Terms version configured on graphn-cp for auto-pay consent.
+        needsReauthorization:
+          type: boolean
+          description: True when enabled and the accepted terms differ from currentTermsVersion.
+        authorizedAt:
+          type: string
+          format: date-time
+          nullable: true
+        authorizedByEmail:
+          type: string
+          nullable: true
+        paymentMethodId:
+          type: string
+          nullable: true
+    AutoPayTermsMismatch:
+      allOf:
+        - {$ref: '#/components/schemas/AutoPayState'}
+        - type: object
+          required: [code]
+          properties:
+            code:
+              type: string
+              enum: [TERMS_VERSION_MISMATCH]
+    AutoPayUnavailableError:
+      allOf:
+        - {$ref: '#/components/schemas/Error'}
+        - type: object
+          required: [code]
+          properties:
+            code:
+              type: string
+              enum: [AUTO_PAY_UNAVAILABLE]
     PaymentMethod:
       type: object
       required: [id, brand, last4, expMonth, expYear, isDefault]

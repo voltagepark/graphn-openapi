@@ -30,6 +30,14 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-01
+
+### Added
+
+- Auto-pay consent routes under billing: `GET`, `POST`, and `DELETE`
+  `/v1/{orgId}/billing/auto-pay`, including terms-version mismatch and
+  unavailable conflict payloads.
+
 ## [0.41.0] - 2026-11-27
 
 ### Added
