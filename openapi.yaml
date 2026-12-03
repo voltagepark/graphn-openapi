@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Graphn API
-  version: 0.42.0
+  version: 0.42.1
   description: |
     Public API for the Graphn AI platform.
 
@@ -508,6 +508,23 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Error'
+        '503':
+          description: |
+            `MODEL_WARMING_UP`: a newly deployed model is still being
+            checked before its first start, which takes about 30 seconds.
+            Retry the wake after `Retry-After` seconds.
+          headers:
+            Retry-After:
+              description: Seconds to wait before retrying the wake.
+              schema:
+                type: integer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                code: MODEL_WARMING_UP
+                message: Model is warming up. Retry wake in 15 seconds.
 
   /v1/{workspaceId}/custom-models/{modelId}/gpu-hours:
     parameters:

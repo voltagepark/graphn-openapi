@@ -30,6 +30,15 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.42.1] - 2026-12-02
+
+### Fixed
+
+- `POST /v1/{workspaceId}/custom-models/{modelId}/wake` documents its `503`:
+  while a newly deployed model is checked before its first start, wake
+  returns `503 MODEL_WARMING_UP` with a `Retry-After` header instead of a
+  generic `AF_ERROR`. Retry the wake; the model is not broken.
+
 ## [0.42.0] - 2026-12-01
 
 ### Added
