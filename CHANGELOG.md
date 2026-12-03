@@ -30,6 +30,13 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.42.2] - 2026-12-03
+
+### Changed
+
+- A new shared LoRA base accepts 16 adapters at either `max_lora_rank`, up
+  from 8. Existing bases keep the `max_adapters` they were created with.
+
 ## [0.42.1] - 2026-12-02
 
 ### Fixed
