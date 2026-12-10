@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Graphn API
-  version: 0.42.2
+  version: 0.43.0
   description: |
     Public API for the Graphn AI platform.
 
@@ -806,7 +806,6 @@ paths:
       operationId: getInferenceRouterAnalytics
       tags: [inference-routers]
       summary: Get router usage analytics
-      description: Available only when inference-router analytics is enabled for the deployment.
       parameters:
         - name: start_time
           in: query
@@ -8063,6 +8062,8 @@ components:
           enum: [draft, pending, active, failed]
         config:
           $ref: '#/components/schemas/InferenceRouterConfig'
+        routing:
+          $ref: '#/components/schemas/InferenceRouterRouting'
         manifest_hash:
           type: string
           pattern: '^[0-9a-f]{64}$'
@@ -8142,11 +8143,77 @@ components:
           type: string
           format: date-time
 
+    InferenceRouterRoute:
+      type: object
+      additionalProperties: false
+      required: [name, phrases, models]
+      properties:
+        name:
+          type: string
+          maxLength: 64
+        description:
+          type: string
+          maxLength: 280
+        match:
+          type: string
+          enum: [any, all]
+          default: any
+        phrases:
+          type: array
+          minItems: 1
+          maxItems: 50
+          items:
+            type: string
+            maxLength: 64
+        models:
+          type: array
+          minItems: 1
+          items:
+            type: string
+
+    InferenceRouterRouting:
+      type: object
+      additionalProperties: false
+      required: [models]
+      description: >-
+        The configuration model-gateway executes. The request-type table picks
+        among models for the mode; the first route whose phrases match narrows
+        the pool first.
+      properties:
+        models:
+          type: array
+          minItems: 1
+          maxItems: 16
+          items:
+            type: string
+        default_model:
+          type: string
+          description: Defaults to the first model.
+        mode:
+          type: string
+          enum: [cost, balance, intelligence]
+          default: balance
+        pin_scope:
+          type: string
+          enum: [conversation, node, turn]
+          default: conversation
+        max_price_per_1m_output:
+          type: number
+          minimum: 0
+        routes:
+          type: array
+          maxItems: 8
+          items:
+            $ref: '#/components/schemas/InferenceRouterRoute'
+
     InferenceRouterCreate:
       type: object
       additionalProperties: false
-      required: [name, preset, candidates]
+      required: [name]
+      description: Carries either `routing` or the legacy `preset` and `candidates`.
       properties:
+        routing:
+          $ref: '#/components/schemas/InferenceRouterRouting'
         name:
           type: string
           pattern: '^[a-zA-Z0-9][a-zA-Z0-9_-]*$'
@@ -8177,6 +8244,8 @@ components:
           minimum: 1
         display_name:
           type: string
+        routing:
+          $ref: '#/components/schemas/InferenceRouterRouting'
         preset:
           type: string
           enum: [balanced]

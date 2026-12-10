@@ -30,6 +30,16 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.43.0] - 2026-12-10
+
+### Added
+
+- Inference router revisions accept a `routing` object: a model list, a default
+  model, a `mode` (`cost`, `balance`, `intelligence`), a `pin_scope`, an
+  optional `max_price_per_1m_output` and plain-language `routes`. Create and
+  update take either `routing` or the legacy `preset` and `candidates`, which
+  are no longer required.
+
 ## [0.42.2] - 2026-12-03
 
 ### Changed

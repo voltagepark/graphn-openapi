@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Graphn API",
-    "version": "0.42.2",
+    "version": "0.43.0",
     "description": "Public API for the Graphn AI platform.\n\nThe Graphn API is the customer-facing surface for the agent platform:\nworkflows, agents, functions, MCP servers, knowledge bases, executions,\ntriggers, storage, organizations, and OpenAI-compatible inference\n(chat completions, model listings, and TTS).\n\n## Hosts\n\nThe API is split across four hosts. Operations are tagged and use\nper-operation `servers` overrides so generated SDKs that respect\nOpenAPI 3.1 per-operation `servers` (openapi-python-client >= 0.20,\nopenapi-generator >= 6.0, oapi-codegen >= 1.16, @hey-api/openapi-ts)\nroute correctly out of the box.\n\n- **Control plane** (`https://cp.graphn.ai`) — workspace-scoped CRUD\n  for agents, functions, MCP servers, workflows, knowledge bases,\n  secrets, custom models, storage buckets, organizations, and billing.\n- **Inference** (`https://model.graphn.ai`) — OpenAI-compatible\n  chat completions, model listings, and TTS.\n- **Gateway** (`https://gateway.graphn.ai`) — async workflow runs,\n  batch jobs, and UUID-keyed execution polling / cancel.\n- **Storage** (`https://storage.graphn.ai`) — S3-style object API\n  used by the CLI (`graphn storage`). The control plane also exposes\n  a REST overlay at `/v1/{workspaceId}/storages`.\n\n## Authentication\n\nAll endpoints require a workspace-scoped API key passed as\n`Authorization: Bearer gn_...`. Create keys in the Graphn dashboard\nor via `createApiKey`. Send `X-Workspace-Id` when the key is not\nalready workspace-scoped.\n\n## Errors\n\nControl-plane errors return a JSON envelope:\n\n```json\n{ \"code\": \"NOT_FOUND\", \"message\": \"model not found\" }\n```\n\nThe `code` field is a machine-readable identifier; `message` is\nintended for end-user display. Inference errors use the OpenAI-style\n`InferenceError` envelope.\n",
     "contact": {
       "name": "Graphn OpenAPI Issues",
@@ -1095,7 +1095,6 @@
           "inference-routers"
         ],
         "summary": "Get router usage analytics",
-        "description": "Available only when inference-router analytics is enabled for the deployment.",
         "parameters": [
           {
             "name": "start_time",
@@ -14090,6 +14089,9 @@
           "config": {
             "$ref": "#/components/schemas/InferenceRouterConfig"
           },
+          "routing": {
+            "$ref": "#/components/schemas/InferenceRouterRouting"
+          },
           "manifest_hash": {
             "type": "string",
             "pattern": "^[0-9a-f]{64}$"
@@ -14230,15 +14232,111 @@
           }
         }
       },
-      "InferenceRouterCreate": {
+      "InferenceRouterRoute": {
         "type": "object",
         "additionalProperties": false,
         "required": [
           "name",
-          "preset",
-          "candidates"
+          "phrases",
+          "models"
         ],
         "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 64
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 280
+          },
+          "match": {
+            "type": "string",
+            "enum": [
+              "any",
+              "all"
+            ],
+            "default": "any"
+          },
+          "phrases": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 50,
+            "items": {
+              "type": "string",
+              "maxLength": 64
+            }
+          },
+          "models": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
+      "InferenceRouterRouting": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "models"
+        ],
+        "description": "The configuration model-gateway executes. The request-type table picks among models for the mode; the first route whose phrases match narrows the pool first.",
+        "properties": {
+          "models": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 16,
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_model": {
+            "type": "string",
+            "description": "Defaults to the first model."
+          },
+          "mode": {
+            "type": "string",
+            "enum": [
+              "cost",
+              "balance",
+              "intelligence"
+            ],
+            "default": "balance"
+          },
+          "pin_scope": {
+            "type": "string",
+            "enum": [
+              "conversation",
+              "node",
+              "turn"
+            ],
+            "default": "conversation"
+          },
+          "max_price_per_1m_output": {
+            "type": "number",
+            "minimum": 0
+          },
+          "routes": {
+            "type": "array",
+            "maxItems": 8,
+            "items": {
+              "$ref": "#/components/schemas/InferenceRouterRoute"
+            }
+          }
+        }
+      },
+      "InferenceRouterCreate": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "name"
+        ],
+        "description": "Carries either `routing` or the legacy `preset` and `candidates`.",
+        "properties": {
+          "routing": {
+            "$ref": "#/components/schemas/InferenceRouterRouting"
+          },
           "name": {
             "type": "string",
             "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$",
@@ -14284,6 +14382,9 @@
           },
           "display_name": {
             "type": "string"
+          },
+          "routing": {
+            "$ref": "#/components/schemas/InferenceRouterRouting"
           },
           "preset": {
             "type": "string",
