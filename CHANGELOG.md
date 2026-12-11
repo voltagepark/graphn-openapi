@@ -30,6 +30,14 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.45.0] - 2026-12-11
+
+### Added
+
+- `auto:cost` and `auto:intelligence` are platform routers alongside `auto`,
+  each with its own mode, models and revision history.
+- Platform routers carry a `description`; workspace routers omit it.
+
 ## [0.44.0] - 2026-12-10
 
 ### Changed

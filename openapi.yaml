@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Graphn API
-  version: 0.44.0
+  version: 0.45.0
   description: |
     Public API for the Graphn AI platform.
 
@@ -668,7 +668,10 @@ paths:
         - $ref: '#/components/parameters/ContinueToken'
       responses:
         '200':
-          description: Router page. The immutable platform `auto` router is prepended.
+          description: |
+            Router page. The first page is prefixed with the three platform
+            routers (`auto`, `auto:cost`, `auto:intelligence`), which count
+            toward `limit`; with a `limit` below 3 it still holds all three.
           content:
             application/json:
               schema:
@@ -7688,7 +7691,7 @@ components:
       properties:
         id:
           type: string
-          description: "`ir_...` for workspace routers; `auto` for the platform router."
+          description: "`ir_...` for workspace routers; `auto`, `auto:cost` or `auto:intelligence` for a platform router."
         workspace_id:
           type: string
         owner_id:
@@ -7697,6 +7700,9 @@ components:
           type: string
         display_name:
           type: string
+        description:
+          type: string
+          description: How a platform router chooses compared with the other Auto modes. Absent on workspace routers.
         scope:
           type: string
           enum: [workspace, platform]
