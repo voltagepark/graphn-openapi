@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Graphn API",
-    "version": "0.43.0",
+    "version": "0.44.0",
     "description": "Public API for the Graphn AI platform.\n\nThe Graphn API is the customer-facing surface for the agent platform:\nworkflows, agents, functions, MCP servers, knowledge bases, executions,\ntriggers, storage, organizations, and OpenAI-compatible inference\n(chat completions, model listings, and TTS).\n\n## Hosts\n\nThe API is split across four hosts. Operations are tagged and use\nper-operation `servers` overrides so generated SDKs that respect\nOpenAPI 3.1 per-operation `servers` (openapi-python-client >= 0.20,\nopenapi-generator >= 6.0, oapi-codegen >= 1.16, @hey-api/openapi-ts)\nroute correctly out of the box.\n\n- **Control plane** (`https://cp.graphn.ai`) — workspace-scoped CRUD\n  for agents, functions, MCP servers, workflows, knowledge bases,\n  secrets, custom models, storage buckets, organizations, and billing.\n- **Inference** (`https://model.graphn.ai`) — OpenAI-compatible\n  chat completions, model listings, and TTS.\n- **Gateway** (`https://gateway.graphn.ai`) — async workflow runs,\n  batch jobs, and UUID-keyed execution polling / cancel.\n- **Storage** (`https://storage.graphn.ai`) — S3-style object API\n  used by the CLI (`graphn storage`). The control plane also exposes\n  a REST overlay at `/v1/{workspaceId}/storages`.\n\n## Authentication\n\nAll endpoints require a workspace-scoped API key passed as\n`Authorization: Bearer gn_...`. Create keys in the Graphn dashboard\nor via `createApiKey`. Send `X-Workspace-Id` when the key is not\nalready workspace-scoped.\n\n## Errors\n\nControl-plane errors return a JSON envelope:\n\n```json\n{ \"code\": \"NOT_FOUND\", \"message\": \"model not found\" }\n```\n\nThe `code` field is a machine-readable identifier; `message` is\nintended for end-user display. Inference errors use the OpenAI-style\n`InferenceError` envelope.\n",
     "contact": {
       "name": "Graphn OpenAPI Issues",
@@ -991,10 +991,10 @@
         "tags": [
           "inference-routers"
         ],
-        "summary": "Validate the current draft and derive its target manifest",
+        "summary": "Validate the current draft against the models the workspace can use",
         "responses": {
           "200": {
-            "description": "Validated manifest and hash.",
+            "description": "The draft is valid.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1031,8 +1031,8 @@
         "tags": [
           "inference-routers"
         ],
-        "summary": "Submit a draft revision for controller activation",
-        "description": "The existing active revision remains routable until acknowledgement.",
+        "summary": "Publish a draft revision",
+        "description": "The draft becomes the active revision immediately.",
         "requestBody": {
           "required": true,
           "content": {
@@ -1053,8 +1053,8 @@
           }
         },
         "responses": {
-          "202": {
-            "description": "Revision is pending controller activation.",
+          "200": {
+            "description": "The published revision is active.",
             "content": {
               "application/json": {
                 "schema": {
@@ -1143,167 +1143,6 @@
           },
           "404": {
             "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/v1/{workspaceId}/inference-router-lanes": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/WorkspaceId"
-        }
-      ],
-      "post": {
-        "operationId": "createInferenceRouterLane",
-        "tags": [
-          "inference-routers"
-        ],
-        "summary": "Create a workspace custom router lane",
-        "description": "A custom lane is a list of literal phrases, matched case-insensitively on word boundaries. Candidates in this workspace's routers reference it as `custom:<id>`. Lanes are visible only inside their own workspace.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InferenceRouterLaneCreate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Lane created.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InferenceRouterLane"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      },
-      "get": {
-        "operationId": "listInferenceRouterLanes",
-        "tags": [
-          "inference-routers"
-        ],
-        "summary": "List workspace custom router lanes",
-        "responses": {
-          "200": {
-            "description": "Every lane in the workspace, with the routers using each.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InferenceRouterLaneList"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      }
-    },
-    "/v1/{workspaceId}/inference-router-lanes/{laneId}": {
-      "parameters": [
-        {
-          "$ref": "#/components/parameters/WorkspaceId"
-        },
-        {
-          "name": "laneId",
-          "in": "path",
-          "required": true,
-          "schema": {
-            "type": "string",
-            "pattern": "^lane_[0-9a-f]{12}$"
-          }
-        }
-      ],
-      "get": {
-        "operationId": "getInferenceRouterLane",
-        "tags": [
-          "inference-routers"
-        ],
-        "summary": "Get a workspace custom router lane",
-        "responses": {
-          "200": {
-            "description": "Lane record.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InferenceRouterLane"
-                }
-              }
-            }
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          }
-        }
-      },
-      "patch": {
-        "operationId": "updateInferenceRouterLane",
-        "tags": [
-          "inference-routers"
-        ],
-        "summary": "Update a workspace custom router lane",
-        "description": "Published router revisions keep the lane definition they were saved with; republish a router to apply the change to it.",
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/InferenceRouterLaneUpdate"
-              }
-            }
-          }
-        },
-        "responses": {
-          "200": {
-            "description": "Updated lane.",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/InferenceRouterLane"
-                }
-              }
-            }
-          },
-          "400": {
-            "$ref": "#/components/responses/ValidationError"
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
-          }
-        }
-      },
-      "delete": {
-        "operationId": "deleteInferenceRouterLane",
-        "tags": [
-          "inference-routers"
-        ],
-        "summary": "Delete a workspace custom router lane",
-        "description": "Refused with 409 while any router's draft, pending, active, or still-draining previous revision references the lane (see `used_by`), including a router save that commits during the delete.",
-        "responses": {
-          "204": {
-            "description": "Lane deleted."
-          },
-          "404": {
-            "$ref": "#/components/responses/NotFound"
-          },
-          "409": {
-            "$ref": "#/components/responses/Conflict"
           }
         }
       }
@@ -13650,425 +13489,12 @@
         ],
         "description": "Lifecycle state:\n- `pending`: record created, deployment not yet started\n- `deploying`: weights downloading, replicas booting\n- `ready`: at least one replica is serving (or scaled to zero with cooldown)\n- `failed`: deployment failed; see `error_message`\n- `deleting`: teardown in progress\n"
       },
-      "InferenceRouterCandidate": {
-        "type": "object",
-        "required": [
-          "target",
-          "lanes",
-          "weight",
-          "order"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "target": {
-            "type": "string",
-            "description": "Unprefixed built-in alias or `custom:cm_...` logical reference.",
-            "pattern": "^(?:[a-z0-9][a-z0-9._-]{0,127}|custom:cm_[0-9a-f]{12})$"
-          },
-          "lanes": {
-            "type": "array",
-            "minItems": 1,
-            "uniqueItems": true,
-            "items": {
-              "type": "string",
-              "pattern": "^(?:general|code|quantitative|image|video|audio|contract|long_context|custom:lane_[0-9a-f]{12})$"
-            }
-          },
-          "weight": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 100
-          },
-          "order": {
-            "type": "integer",
-            "minimum": 0
-          }
-        }
-      },
-      "InferenceRouterConfig": {
-        "type": "object",
-        "required": [
-          "preset",
-          "candidates"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "preset": {
-            "type": "string",
-            "enum": [
-              "balanced"
-            ]
-          },
-          "candidates": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 8,
-            "items": {
-              "$ref": "#/components/schemas/InferenceRouterCandidate"
-            }
-          },
-          "fallback_policy": {
-            "type": "string",
-            "enum": [
-              "fail_closed",
-              "degraded_general"
-            ],
-            "default": "fail_closed",
-            "description": "What callers get when no shard can classify the request. `degraded_general` serves the highest-weight general candidate without classification, trading routing quality for availability."
-          }
-        }
-      },
-      "PublishedRouterCandidate": {
-        "type": "object",
-        "required": [
-          "reference",
-          "target",
-          "lanes",
-          "weight",
-          "order",
-          "capabilities",
-          "context_window",
-          "context_length",
-          "quality_score",
-          "prompt_per_1m",
-          "completion_per_1m"
-        ],
-        "properties": {
-          "reference": {
-            "type": "string"
-          },
-          "target": {
-            "type": "string"
-          },
-          "lanes": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^(?:general|code|quantitative|image|video|audio|contract|long_context|custom:lane_[0-9a-f]{12})$"
-            }
-          },
-          "weight": {
-            "type": "integer"
-          },
-          "order": {
-            "type": "integer"
-          },
-          "capabilities": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "context_window": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "context_length": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "quality_score": {
-            "type": "number",
-            "minimum": 0,
-            "maximum": 1
-          },
-          "prompt_per_1m": {
-            "type": "number",
-            "minimum": 0
-          },
-          "completion_per_1m": {
-            "type": "number",
-            "minimum": 0
-          }
-        }
-      },
-      "PublishedRouterDecision": {
-        "type": "object",
-        "required": [
-          "name",
-          "lane",
-          "candidate_refs",
-          "priority"
-        ],
-        "properties": {
-          "name": {
-            "type": "string"
-          },
-          "lane": {
-            "type": "string",
-            "pattern": "^(?:code|quantitative|image|video|audio|contract|long_context|custom:lane_[0-9a-f]{12})$"
-          },
-          "constraints": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^(?:code|quantitative|image|video|audio|contract|long_context|custom:lane_[0-9a-f]{12})$"
-            }
-          },
-          "candidate_refs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "priority": {
-            "type": "integer"
-          }
-        }
-      },
-      "PublishedRouterRevision": {
-        "type": "object",
-        "required": [
-          "router_id",
-          "revision",
-          "state",
-          "candidates",
-          "decisions",
-          "general_candidate_refs",
-          "manifest_hash"
-        ],
-        "properties": {
-          "router_id": {
-            "type": "string"
-          },
-          "revision": {
-            "type": "string"
-          },
-          "state": {
-            "type": "string",
-            "enum": [
-              "active",
-              "staged"
-            ]
-          },
-          "preferred_shard_id": {
-            "type": "string",
-            "description": "Operator-owned placement hint; populated only for Platform Auto."
-          },
-          "candidates": {
-            "type": "array",
-            "maxItems": 8,
-            "items": {
-              "$ref": "#/components/schemas/PublishedRouterCandidate"
-            }
-          },
-          "decisions": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/PublishedRouterDecision"
-            }
-          },
-          "general_candidate_refs": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "manifest_hash": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          },
-          "custom_lanes": {
-            "type": "array",
-            "description": "Snapshot of every workspace custom lane the revision uses.",
-            "items": {
-              "$ref": "#/components/schemas/PublishedRouterCustomLane"
-            }
-          }
-        }
-      },
-      "PublishedRouterCustomLane": {
-        "type": "object",
-        "required": [
-          "reference",
-          "match",
-          "phrases"
-        ],
-        "properties": {
-          "reference": {
-            "type": "string",
-            "pattern": "^custom:lane_[0-9a-f]{12}$"
-          },
-          "match": {
-            "type": "string",
-            "enum": [
-              "any",
-              "all"
-            ]
-          },
-          "phrases": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        }
-      },
-      "InferenceRouterLaneCreate": {
-        "type": "object",
-        "required": [
-          "display_name",
-          "phrases"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "display_name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 280
-          },
-          "match": {
-            "type": "string",
-            "enum": [
-              "any",
-              "all"
-            ],
-            "default": "any",
-            "description": "`any` matches when one phrase appears; `all` requires every phrase."
-          },
-          "phrases": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 50,
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            }
-          }
-        }
-      },
-      "InferenceRouterLaneUpdate": {
-        "type": "object",
-        "required": [
-          "expected_version"
-        ],
-        "additionalProperties": false,
-        "properties": {
-          "expected_version": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "display_name": {
-            "type": "string",
-            "minLength": 1,
-            "maxLength": 64
-          },
-          "description": {
-            "type": "string",
-            "maxLength": 280
-          },
-          "match": {
-            "type": "string",
-            "enum": [
-              "any",
-              "all"
-            ]
-          },
-          "phrases": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 50,
-            "items": {
-              "type": "string",
-              "minLength": 1,
-              "maxLength": 64
-            }
-          }
-        }
-      },
-      "InferenceRouterLane": {
-        "type": "object",
-        "required": [
-          "id",
-          "reference",
-          "display_name",
-          "match",
-          "phrases",
-          "version",
-          "used_by",
-          "created_at",
-          "updated_at"
-        ],
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^lane_[0-9a-f]{12}$"
-          },
-          "reference": {
-            "type": "string",
-            "description": "The value to put in a router candidate's `lanes`.",
-            "pattern": "^custom:lane_[0-9a-f]{12}$"
-          },
-          "display_name": {
-            "type": "string"
-          },
-          "description": {
-            "type": "string"
-          },
-          "match": {
-            "type": "string",
-            "enum": [
-              "any",
-              "all"
-            ]
-          },
-          "phrases": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          },
-          "version": {
-            "type": "integer",
-            "minimum": 1
-          },
-          "used_by": {
-            "type": "array",
-            "description": "IDs of routers whose draft, pending, active, or draining revision references this lane. A previous revision keeps draining from its shard for a while after a newer one activates, so a router can stay listed (and DELETE can stay 409) after its current revisions have dropped the lane.",
-            "items": {
-              "type": "string"
-            }
-          },
-          "created_at": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "updated_at": {
-            "type": "string",
-            "format": "date-time"
-          }
-        }
-      },
-      "InferenceRouterLaneList": {
-        "type": "object",
-        "required": [
-          "items",
-          "total"
-        ],
-        "properties": {
-          "items": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InferenceRouterLane"
-            }
-          },
-          "total": {
-            "type": "integer"
-          }
-        }
-      },
       "InferenceRouterRevision": {
         "type": "object",
         "required": [
           "number",
           "status",
-          "config",
-          "manifest_hash",
+          "routing",
           "created_at",
           "updated_at"
         ],
@@ -14081,66 +13507,11 @@
             "type": "string",
             "enum": [
               "draft",
-              "pending",
-              "active",
-              "failed"
+              "active"
             ]
-          },
-          "config": {
-            "$ref": "#/components/schemas/InferenceRouterConfig"
           },
           "routing": {
             "$ref": "#/components/schemas/InferenceRouterRouting"
-          },
-          "manifest_hash": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
-          },
-          "shard_placements": {
-            "type": "array",
-            "description": "Shards carrying this revision. A revision has one `primary` placement; a second `migrating` placement exists only while the revision is being moved to another shard.",
-            "items": {
-              "type": "object",
-              "required": [
-                "shard_id",
-                "alias",
-                "role",
-                "state"
-              ],
-              "properties": {
-                "shard_id": {
-                  "type": "string"
-                },
-                "alias": {
-                  "type": "string"
-                },
-                "role": {
-                  "type": "string",
-                  "enum": [
-                    "primary",
-                    "migrating"
-                  ]
-                },
-                "state": {
-                  "type": "string",
-                  "enum": [
-                    "assigned",
-                    "active",
-                    "draining"
-                  ]
-                }
-              }
-            }
-          },
-          "custom_lanes": {
-            "type": "array",
-            "description": "The custom lane definitions this revision was saved with. Compare against the current lanes to tell when a router needs republishing.",
-            "items": {
-              "$ref": "#/components/schemas/PublishedRouterCustomLane"
-            }
-          },
-          "error_message": {
-            "type": "string"
           },
           "created_at": {
             "type": "string",
@@ -14166,7 +13537,7 @@
         "properties": {
           "id": {
             "type": "string",
-            "description": "`ir_...` for workspace routers; `auto` for the immutable platform adapter."
+            "description": "`ir_...` for workspace routers; `auto` for the platform router."
           },
           "workspace_id": {
             "type": "string"
@@ -14191,22 +13562,10 @@
             "type": "string",
             "enum": [
               "draft",
-              "pending",
-              "active",
-              "failed",
-              "deleting",
-              "deleted"
+              "active"
             ]
           },
           "draft_revision": {
-            "allOf": [
-              {
-                "$ref": "#/components/schemas/InferenceRouterRevision"
-              }
-            ],
-            "nullable": true
-          },
-          "pending_revision": {
             "allOf": [
               {
                 "$ref": "#/components/schemas/InferenceRouterRevision"
@@ -14330,13 +13689,10 @@
         "type": "object",
         "additionalProperties": false,
         "required": [
-          "name"
+          "name",
+          "routing"
         ],
-        "description": "Carries either `routing` or the legacy `preset` and `candidates`.",
         "properties": {
-          "routing": {
-            "$ref": "#/components/schemas/InferenceRouterRouting"
-          },
           "name": {
             "type": "string",
             "pattern": "^[a-zA-Z0-9][a-zA-Z0-9_-]*$",
@@ -14345,27 +13701,8 @@
           "display_name": {
             "type": "string"
           },
-          "preset": {
-            "type": "string",
-            "enum": [
-              "balanced"
-            ]
-          },
-          "candidates": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 8,
-            "items": {
-              "$ref": "#/components/schemas/InferenceRouterCandidate"
-            }
-          },
-          "fallback_policy": {
-            "type": "string",
-            "enum": [
-              "fail_closed",
-              "degraded_general"
-            ],
-            "default": "fail_closed"
+          "routing": {
+            "$ref": "#/components/schemas/InferenceRouterRouting"
           }
         }
       },
@@ -14375,6 +13712,7 @@
         "required": [
           "expected_revision"
         ],
+        "description": "A `display_name`-only update renames the router without a new revision.",
         "properties": {
           "expected_revision": {
             "type": "integer",
@@ -14385,47 +13723,17 @@
           },
           "routing": {
             "$ref": "#/components/schemas/InferenceRouterRouting"
-          },
-          "preset": {
-            "type": "string",
-            "enum": [
-              "balanced"
-            ]
-          },
-          "candidates": {
-            "type": "array",
-            "minItems": 1,
-            "maxItems": 8,
-            "items": {
-              "$ref": "#/components/schemas/InferenceRouterCandidate"
-            }
-          },
-          "fallback_policy": {
-            "type": "string",
-            "enum": [
-              "fail_closed",
-              "degraded_general"
-            ]
           }
         }
       },
       "InferenceRouterValidation": {
         "type": "object",
         "required": [
-          "valid",
-          "manifest",
-          "manifest_hash"
+          "valid"
         ],
         "properties": {
           "valid": {
             "type": "boolean"
-          },
-          "manifest": {
-            "type": "string"
-          },
-          "manifest_hash": {
-            "type": "string",
-            "pattern": "^[0-9a-f]{64}$"
           }
         }
       },
@@ -14568,7 +13876,6 @@
           "model_breakdown",
           "decision_breakdown",
           "status_breakdown",
-          "shard_breakdown",
           "shared_candidate_runtime_status",
           "shared_candidate_runtime_refs_total",
           "shared_candidate_runtime_refs_included",
@@ -14610,13 +13917,6 @@
           },
           "status_breakdown": {
             "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/InferenceRouterAnalyticsBreakdown"
-            }
-          },
-          "shard_breakdown": {
-            "type": "array",
-            "description": "Requests attributed to the shard that served them, which differs from the router's primary placement after a failover or during a shard migration.",
             "items": {
               "$ref": "#/components/schemas/InferenceRouterAnalyticsBreakdown"
             }

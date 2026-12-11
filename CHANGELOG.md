@@ -30,6 +30,22 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-10
+
+### Changed
+
+- Inference routers take only `routing` (added in 0.43.0).
+- `POST /v1/{workspaceId}/inference-routers/{routerId}/publish` returns `200`
+  with the revision already active; routers are only `draft` or `active`.
+
+### Removed
+
+- The `preset`, `candidates` and `fallback_policy` router fields, the
+  `pending_revision`, `shard_placements`, `manifest_hash` and `custom_lanes`
+  revision fields, the analytics `shard_breakdown`, and the
+  `/v1/{workspaceId}/inference-router-lanes` routes. Routes inside `routing`
+  replace custom lanes.
+
 ## [0.43.0] - 2026-12-10
 
 ### Added
