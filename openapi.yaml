@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Graphn API
-  version: 0.45.0
+  version: 0.45.1
   description: |
     Public API for the Graphn AI platform.
 
@@ -7114,7 +7114,7 @@ components:
       properties:
         amountCents: {type: integer, format: int64, minimum: 50}
         idempotencyKey: {type: string, minLength: 1}
-        probeOnly: {type: boolean, const: false}
+        probeOnly: {type: boolean, enum: [false]}
         requireStripeTestMode:
           type: boolean
           description: Fail the charge unless Stripe is in test mode.
@@ -7122,7 +7122,7 @@ components:
       type: object
       required: [probeOnly]
       properties:
-        probeOnly: {type: boolean, const: true}
+        probeOnly: {type: boolean, enum: [true]}
         requireStripeTestMode:
           type: boolean
           description: Fail the probe unless Stripe is in test mode.
@@ -7130,7 +7130,7 @@ components:
       type: object
       required: [probeOnly, stripeTestMode]
       properties:
-        probeOnly: {type: boolean, const: true}
+        probeOnly: {type: boolean, enum: [true]}
         stripeTestMode: {type: boolean}
     BillingGrantResult:
       type: object

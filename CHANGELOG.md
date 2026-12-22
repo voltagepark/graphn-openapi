@@ -30,6 +30,15 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-21
+
+### Changed
+
+- `probeOnly` in the billing top-up schemas uses a one-value `enum` instead of
+  `const`. The accepted values are unchanged.
+- The first `GET /v1/{workspaceId}/inference-routers` page always includes the
+  three platform routers (since 0.45.0), so `limit=1` still returns 3 items.
+
 ## [0.45.0] - 2026-12-11
 
 ### Added
