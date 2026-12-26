@@ -30,6 +30,14 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-26
+
+### Added
+
+- `serverless` on custom model create and responses (preview): serves a LoRA
+  adapter on shared GPUs, billed by token.
+- `serverless_lora` on the custom model access response.
+
 ## [0.45.1] - 2026-12-21
 
 ### Changed

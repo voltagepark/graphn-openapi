@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Graphn API
-  version: 0.45.1
+  version: 0.46.0
   description: |
     Public API for the Graphn AI platform.
 
@@ -8094,6 +8094,11 @@ components:
           description: |
             Preview. Present and `true` on a shared LoRA base, which serves
             its own weights plus attached adapters.
+        serverless:
+          type: boolean
+          description: |
+            Preview. Present and `true` on a LoRA adapter served on shared
+            GPUs and billed by token.
         max_lora_rank:
           type: integer
           description: Preview. Highest adapter rank a shared LoRA base accepts.
@@ -8276,6 +8281,18 @@ components:
             It also fixes the base's `max_adapters` (16 at either rank; bases
             created before the cap was raised keep 8), which cannot be set on
             create.
+        serverless:
+          type: boolean
+          default: false
+          description: |
+            Preview, refused unless enabled for the workspace's
+            deployment. Serves a LoRA adapter on shared GPUs, billed by token
+            at the base model's rate, with no GPU of its own. Requires
+            `base_model_id: Qwen/Qwen3.8-27B` and a Hugging Face adapter of
+            rank 64 or lower. A workspace can have 3 serverless adapters
+            serving per base. Cannot be combined with `lora_enabled`,
+            `quantization`, `kv_cache_dtype`, `max_model_len`,
+            `min_replicas` above 0 or `max_replicas` above 1.
 
     CustomModelAdapterAttach:
       type: object
@@ -8413,6 +8430,11 @@ components:
           description: |
             Preview. Present and `true` when this deployment admits shared
             LoRA bases (`lora_enabled` on create) and adapter attaches.
+        serverless_lora:
+          type: boolean
+          description: |
+            Preview. Present and `true` when this deployment admits
+            serverless LoRA adapters (`serverless` on create).
 
     GpuHoursResponse:
       type: object
