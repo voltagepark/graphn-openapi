@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Graphn API
-  version: 0.47.0
+  version: 0.48.0
   description: |
     Public API for the Graphn AI platform.
 
@@ -626,6 +626,30 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/SupportedArchitectures'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /v1/{workspaceId}/custom-models/s3-role-trust:
+    parameters:
+      - $ref: '#/components/parameters/WorkspaceId'
+    get:
+      operationId: getS3RoleTrust
+      tags: [custom-models]
+      summary: Get what an IAM role must trust for GraphN to read your bucket
+      description: |
+        Read this before creating the IAM role for an `s3_assume_role` import.
+        The role must trust `principal_arn`, require `external_id` when one is
+        given, and be created under `role_path` with a name that starts with
+        `graphn-byom-`.
+      responses:
+        '200':
+          description: The trust a new role needs.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/S3RoleTrust'
         '401':
           $ref: '#/components/responses/Unauthorized'
         '403':
@@ -8507,8 +8531,10 @@ components:
           nullable: true
           pattern: "^[A-Za-z0-9+/=_\\-]{16,256}$"
           description: |
-            ExternalId from the customer's IAM trust policy. Required
-            when `weight_source` is `s3_assume_role`.
+            ExternalId from the customer's IAM trust policy, for
+            `s3_assume_role`. Generated when omitted. Refused for a role
+            under `/model-import/`, whose ExternalId is issued for the
+            workspace (`getS3RoleTrust`).
         hf_token_secret_id:
           type: string
           nullable: true
@@ -8622,6 +8648,25 @@ components:
             Capability tags this architecture exposes — `tool_calling`,
             `vision`, `image_input`, `video_input`, `streaming`, `json_mode`.
             Drives the console's capability filters and per-feature gating.
+
+    S3RoleTrust:
+      type: object
+      required: [principal_arn, role_path]
+      properties:
+        principal_arn:
+          type: string
+          description: The AWS principal the role's trust policy must allow.
+        external_id:
+          type: string
+          nullable: true
+          description: |
+            The ExternalId the trust policy must require, issued for this
+            workspace. Null when you choose one yourself and send it as
+            `s3_external_id`.
+        role_path:
+          type: string
+          description: The IAM path to create the role under.
+          example: /model-import/
 
     SupportedArchitectures:
       type: object

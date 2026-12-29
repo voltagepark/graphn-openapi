@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "Graphn API",
-    "version": "0.47.0",
+    "version": "0.48.0",
     "description": "Public API for the Graphn AI platform.\n\nThe Graphn API is the customer-facing surface for the agent platform:\nworkflows, agents, functions, MCP servers, knowledge bases, executions,\ntriggers, storage, organizations, and OpenAI-compatible inference\n(chat completions, model listings, and TTS).\n\n## Hosts\n\nThe API is split across four hosts. Operations are tagged and use\nper-operation `servers` overrides so generated SDKs that respect\nOpenAPI 3.1 per-operation `servers` (openapi-python-client >= 0.20,\nopenapi-generator >= 6.0, oapi-codegen >= 1.16, @hey-api/openapi-ts)\nroute correctly out of the box.\n\n- **Control plane** (`https://cp.graphn.ai`) — workspace-scoped CRUD\n  for agents, functions, MCP servers, workflows, knowledge bases,\n  secrets, custom models, storage buckets, organizations, and billing.\n- **Inference** (`https://model.graphn.ai`) — OpenAI-compatible\n  chat completions, model listings, and TTS.\n- **Gateway** (`https://gateway.graphn.ai`) — async workflow runs,\n  batch jobs, and UUID-keyed execution polling / cancel.\n- **Storage** (`https://storage.graphn.ai`) — S3-style object API\n  used by the CLI (`graphn storage`). The control plane also exposes\n  a REST overlay at `/v1/{workspaceId}/storages`.\n\n## Authentication\n\nAll endpoints require a workspace-scoped API key passed as\n`Authorization: Bearer gn_...`. Create keys in the Graphn dashboard\nor via `createApiKey`. Send `X-Workspace-Id` when the key is not\nalready workspace-scoped.\n\n## Errors\n\nControl-plane errors return a JSON envelope:\n\n```json\n{ \"code\": \"NOT_FOUND\", \"message\": \"model not found\" }\n```\n\nThe `code` field is a machine-readable identifier; `message` is\nintended for end-user display. Inference errors use the OpenAI-style\n`InferenceError` envelope.\n",
     "contact": {
       "name": "Graphn OpenAPI Issues",
@@ -788,6 +788,39 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/SupportedArchitectures"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          }
+        }
+      }
+    },
+    "/v1/{workspaceId}/custom-models/s3-role-trust": {
+      "parameters": [
+        {
+          "$ref": "#/components/parameters/WorkspaceId"
+        }
+      ],
+      "get": {
+        "operationId": "getS3RoleTrust",
+        "tags": [
+          "custom-models"
+        ],
+        "summary": "Get what an IAM role must trust for GraphN to read your bucket",
+        "description": "Read this before creating the IAM role for an `s3_assume_role` import.\nThe role must trust `principal_arn`, require `external_id` when one is\ngiven, and be created under `role_path` with a name that starts with\n`graphn-byom-`.\n",
+        "responses": {
+          "200": {
+            "description": "The trust a new role needs.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/S3RoleTrust"
                 }
               }
             }
@@ -14511,7 +14544,7 @@
             "type": "string",
             "nullable": true,
             "pattern": "^[A-Za-z0-9+/=_\\-]{16,256}$",
-            "description": "ExternalId from the customer's IAM trust policy. Required\nwhen `weight_source` is `s3_assume_role`.\n"
+            "description": "ExternalId from the customer's IAM trust policy, for\n`s3_assume_role`. Generated when omitted. Refused for a role\nunder `/model-import/`, whose ExternalId is issued for the\nworkspace (`getS3RoleTrust`).\n"
           },
           "hf_token_secret_id": {
             "type": "string",
@@ -14627,6 +14660,29 @@
               "type": "string"
             },
             "description": "Capability tags this architecture exposes — `tool_calling`,\n`vision`, `image_input`, `video_input`, `streaming`, `json_mode`.\nDrives the console's capability filters and per-feature gating.\n"
+          }
+        }
+      },
+      "S3RoleTrust": {
+        "type": "object",
+        "required": [
+          "principal_arn",
+          "role_path"
+        ],
+        "properties": {
+          "principal_arn": {
+            "type": "string",
+            "description": "The AWS principal the role's trust policy must allow."
+          },
+          "external_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "The ExternalId the trust policy must require, issued for this\nworkspace. Null when you choose one yourself and send it as\n`s3_external_id`.\n"
+          },
+          "role_path": {
+            "type": "string",
+            "description": "The IAM path to create the role under.",
+            "example": "/model-import/"
           }
         }
       },

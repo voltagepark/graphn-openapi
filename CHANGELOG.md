@@ -30,6 +30,18 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-29
+
+### Added
+
+- `GET /v1/{workspaceId}/custom-models/s3-role-trust`: the principal,
+  ExternalId and IAM path to create an `s3_assume_role` role with.
+
+### Changed
+
+- Creating a custom model with an `s3_external_id` and a role under the IAM path
+  `/model-import/` is refused: the ExternalId for such a role is issued.
+
 ## [0.47.0] - 2026-12-29
 
 ### Changed
