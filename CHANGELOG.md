@@ -30,6 +30,14 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-29
+
+### Changed
+
+- `gpu_count` on custom model create accepts up to 8 (preview): 1, 2, 4 or 8
+  GPUs per replica. Where multi-GPU serving is not enabled, the previous limit
+  still applies.
+
 ## [0.46.0] - 2026-12-26
 
 ### Added
