@@ -30,6 +30,15 @@ No `web/public/openapi.yaml` to keep in sync.
 
 ## [Unreleased]
 
+## [0.49.0] - 2027-01-01
+
+### Changed
+
+- `quantization: gguf` is refused with the reason when a custom model is created
+  or validated, and so is an `s3_url` of a `.gguf` file there, or on adapter
+  attach with `s3_presigned`. No such model could start; import the safetensors
+  version instead.
+
 ## [0.48.0] - 2026-12-29
 
 ### Added

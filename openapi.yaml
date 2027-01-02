@@ -1,7 +1,7 @@
 openapi: 3.1.0
 info:
   title: Graphn API
-  version: 0.48.0
+  version: 0.49.0
   description: |
     Public API for the Graphn AI platform.
 
@@ -8186,7 +8186,8 @@ components:
             Required when `weight_source` is `s3_presigned` or
             `s3_assume_role`. Conditional requirement is enforced by
             the server (returns 422); not encoded as a JSON Schema
-            keyword for OAS-3.0-tooling compatibility.
+            keyword for OAS-3.0-tooling compatibility. A URL of a
+            `.gguf` file is refused: GGUF models cannot be served.
         s3_role_arn:
           type: string
           pattern: '^arn:aws:iam::\d{12}:role/(?:[\w+=,.@-]+/)*graphn-byom-[\w+=,.@-]+$'
@@ -8224,7 +8225,7 @@ components:
           default: 0.9
         quantization:
           type: string
-          enum: [awq, gptq, fp8, squeezellm, marlin, gguf]
+          enum: [awq, gptq, fp8, squeezellm, marlin]
           description: |
             `fp8` quantizes a BF16/FP16 checkpoint to FP8 as it loads, roughly
             halving weight memory. The other values name the format of a
@@ -8359,7 +8360,8 @@ components:
           maxLength: 2048
           description: |
             Required when `weight_source` is `s3_presigned` or
-            `s3_assume_role`; enforced by the server.
+            `s3_assume_role`; enforced by the server. An `s3_presigned`
+            URL of a `.gguf` file is refused: GGUF models cannot be served.
         s3_role_arn:
           type: string
           pattern: '^arn:aws:iam::\d{12}:role/(?:[\w+=,.@-]+/)*graphn-byom-[\w+=,.@-]+$'
@@ -8542,7 +8544,7 @@ components:
         quantization:
           type: string
           nullable: true
-          enum: [awq, gptq, fp8, squeezellm, marlin, gguf]
+          enum: [awq, gptq, fp8, squeezellm, marlin]
         gpu_memory_utilization:
           type: number
           minimum: 0.1
